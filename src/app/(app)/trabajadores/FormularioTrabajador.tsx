@@ -81,7 +81,7 @@ export function EmployeeForm({ isEditing, initialValues, error, onCancel, onSubm
           <Icon name="lock" size={17} />
           {isEditing
             ? "La contraseña no puede editarse desde esta sección."
-            : "La contraseña inicial une todos los nombres y apellidos, en minúsculas y sin tildes ni espacios (por ejemplo, Juan Pérez → juanperez). Deberá cambiarse en el primer acceso."}
+            : "La contraseña inicial es el primer nombre y el primer apellido, sin tildes (por ejemplo, Juan Pérez → JuanPerez). Deberá cambiarse en el primer acceso."}
         </div>
 
         {errorMessage && <Alerta tipo="error">{errorMessage}</Alerta>}

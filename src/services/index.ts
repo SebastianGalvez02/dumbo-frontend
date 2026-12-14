@@ -1,5 +1,7 @@
 import { mockControls, mockServices } from "@/mocks/mock-services";
 
+import { apiServices } from "./api";
+
 import type { AuthenticationService } from "./contracts/authentication-service";
 import type { CustomerService } from "./contracts/customer-service";
 import type { EmployeeService } from "./contracts/employee-service";
@@ -24,7 +26,7 @@ function getServices(): Services {
     case "mock":
       return mockServices;
     case "api":
-      throw new Error("El adaptador API de Dumbo aún no está disponible. Usa NEXT_PUBLIC_DATA_SOURCE=mock.");
+      return apiServices;
     default:
       throw new Error("NEXT_PUBLIC_DATA_SOURCE debe ser mock o api.");
   }
@@ -33,6 +35,6 @@ function getServices(): Services {
 export const services = getServices();
 
 export function getDevelopmentResetLink(mail: string): string | null {
-  if (process.env.NODE_ENV !== "development") return null;
+  if (process.env.NODE_ENV !== "development" || dataSource !== "mock") return null;
   return mockControls.getResetLink(mail);
 }
