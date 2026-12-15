@@ -86,8 +86,8 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
       <div className="grid gap-4">
         <Alerta tipo="exito">Cuenta creada para {registeredMail}.</Alerta>
         <p className="text-sm text-(--muted)">
-          Para entrar por primera vez, usa tus nombres y apellidos unidos en minúsculas,
-          sin espacios ni tildes, como contraseña. El sistema te pedirá cambiarla.
+          Te enviamos un correo con tu contraseña inicial. El sistema te pedirá
+          cambiarla la primera vez que ingreses.
         </p>
         <Link href="/login" className="btn btn-primary btn-wide">
           Ir a iniciar sesión
@@ -138,8 +138,8 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
 
         {!isSelfRegistration && (
           <p className="text-sm text-(--muted)">
-            La contraseña inicial se genera con los nombres y apellidos unidos,
-            en minúsculas, sin espacios ni tildes.
+            La contraseña inicial (primer nombre y primer apellido, sin tildes) se
+            enviará al correo del cliente.
           </p>
         )}
 

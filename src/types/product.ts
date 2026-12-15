@@ -29,6 +29,6 @@ export interface ProductImportError {
     messages: string[];
 }
 export interface ImportProductsResult {
-    createdProducts: Product[];
+    createdCount: number;
     rejectedRows: ProductImportError[];
 }
