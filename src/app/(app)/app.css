@@ -86,7 +86,7 @@
 
 .logout-button {
   width: 100%;
-  margin-top: 13px;
+  margin-top: auto;
 }
 
 .sidebar-login {
@@ -891,8 +891,7 @@ input[type="file"] {
   }
 
   .sidebar > .logo-link,
-  .workspace-label,
-  .sidebar-note {
+  .workspace-label {
     display: none;
   }
 
