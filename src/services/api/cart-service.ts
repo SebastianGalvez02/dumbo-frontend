@@ -18,4 +18,11 @@ export const apiCartService: CartService = {
       body: { codigo: input.productCode, cantidad: input.quantity },
     });
   },
+
+  async remove(productCode, quantity) {
+    await request<null>(
+      "DELETE",
+      `/api/carrito?codigo=${encodeURIComponent(productCode)}&cantidad=${quantity}`,
+    );
+  },
 };
