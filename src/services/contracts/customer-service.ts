@@ -1,6 +1,8 @@
 import type {
+  ChangeAccountStatusInput,
   Customer,
   RegisterCustomerInput,
+  UpdateCustomerInput,
 } from "@/types/users";
 
 export interface CustomerService {
@@ -10,5 +12,15 @@ export interface CustomerService {
 
   registerByEmployee(
     input: RegisterCustomerInput,
+  ): Promise<Customer>;
+
+  update(
+    customerId: number,
+    input: UpdateCustomerInput,
+  ): Promise<Customer>;
+
+  changeStatus(
+    customerId: number,
+    input: ChangeAccountStatusInput,
   ): Promise<Customer>;
 }

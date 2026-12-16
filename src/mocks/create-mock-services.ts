@@ -268,6 +268,18 @@ export function createMockServices(
     return employee;
   }
 
+  function findCustomer(id: number) {
+    const customer = accounts.find(
+      (account) => account.id === id && account.role === "Cliente",
+    );
+
+    if (!customer) {
+      throw new ServiceError("NOT_FOUND", "Cliente no encontrado");
+    }
+
+    return customer;
+  }
+
   function productErrors(
     input: CreateProductInput,
   ) {
@@ -569,6 +581,38 @@ export function createMockServices(
         return toCustomer(
           createAccount(input, "Cliente"),
         );
+      },
+
+      async update(customerId, input) {
+        beforeOperation();
+        requireRole("Trabajador");
+
+        const account = findCustomer(customerId);
+        const contact = readContact({
+          name: input.name ?? account.name,
+          lastName: input.lastName ?? account.lastName,
+          phone: input.phone ?? account.phone,
+          mail: input.mail ?? account.mail,
+        });
+
+        assertUniqueMail(contact.mail, account.id);
+        Object.assign(account, contact);
+
+        return toCustomer(account);
+      },
+
+      async changeStatus(customerId, input) {
+        beforeOperation();
+        requireRole("Trabajador");
+
+        const account = findCustomer(customerId);
+        account.isEnabled = input.isEnabled;
+
+        if (!account.isEnabled) {
+          invalidateSessions(account.id);
+        }
+
+        return toCustomer(account);
       },
     },
 
