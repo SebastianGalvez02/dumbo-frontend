@@ -138,7 +138,10 @@ export function Catalogo() {
           producto={seleccionado}
           esCliente={esCliente}
           onCerrar={() => setSeleccionado(null)}
-          onResultado={(tipo, texto) => setAviso({ tipo, texto })}
+          onResultado={(tipo, texto) => {
+            setAviso({ tipo, texto });
+            if (tipo === "exito") setSeleccionado(null);
+          }}
         />
       )}
       {aviso && (

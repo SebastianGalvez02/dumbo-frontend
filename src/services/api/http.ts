@@ -3,7 +3,7 @@ import { ServiceError } from "@/services/contracts/service-error";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5033";
 
-type Metodo = "GET" | "POST" | "PUT" | "PATCH";
+type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface Opciones {
   /** Cuerpo en JSON. */

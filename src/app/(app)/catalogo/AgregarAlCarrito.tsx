@@ -16,6 +16,15 @@ export function AgregarAlCarrito({ producto, onResultado }: AgregarAlCarritoProp
   const [enviando, setEnviando] = useState(false);
   const sinStock = producto.stock <= 0;
 
+  function cambiarCantidad(valor: string) {
+    if (valor === "") {
+      setCantidad("");
+      return;
+    }
+    const unidades = Math.trunc(Number(valor));
+    setCantidad(String(Math.min(Math.max(unidades, 1), producto.stock)));
+  }
+
   async function agregar() {
     setEnviando(true);
     try {
@@ -34,13 +43,14 @@ export function AgregarAlCarrito({ producto, onResultado }: AgregarAlCarritoProp
       <input
         type="number"
         min={1}
+        max={producto.stock}
         step={1}
         value={cantidad}
-        onChange={(e) => setCantidad(e.target.value)}
+        onChange={(e) => cambiarCantidad(e.target.value)}
         aria-label={`Cantidad de ${producto.name}`}
         disabled={sinStock || enviando}
       />
-      <button type="button" className="btn btn-primary" onClick={agregar} disabled={sinStock || enviando}>
+      <button type="button" className="btn btn-primary" onClick={agregar} disabled={sinStock || enviando|| cantidad === ""}>
         <Icon name="cart" /> {enviando ? "Agregando..." : "Agregar"}
       </button>
     </div>

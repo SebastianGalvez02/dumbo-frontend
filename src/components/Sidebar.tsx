@@ -36,19 +36,11 @@ export function Sidebar({ rol, onSignOut, isSigningOut }: SidebarProps) {
       </nav>
 
       {rol ? (
-        <>
-          <div className="sidebar-note">
-            <Icon name="shield" />
-            <div>
-              <strong>Acceso protegido</strong>
-              <span>Vista limitada por rol</span>
-            </div>
-          </div>
-          <button className="logout-button" onClick={onSignOut} disabled={isSigningOut}>
-            <Icon name="logout" /> {isSigningOut ? "Saliendo..." : "Cerrar sesión"}
-          </button>
-        </>
+        <button className="logout-button" onClick={onSignOut} disabled={isSigningOut}>
+          <Icon name="logout" /> {isSigningOut ? "Saliendo..." : "Cerrar sesión"}
+        </button>
       ) : (
+
         <Link href="/login" className="logout-button sidebar-login">
           <Icon name="arrow" /> Iniciar sesión
         </Link>

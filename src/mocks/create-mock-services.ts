@@ -792,6 +792,28 @@ export function createMockServices(
         items.set(product.code, previous + input.quantity);
         carts.set(customer.id, items);
       },
+
+      async remove(productCode, quantity) {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+          throw new ServiceError("VALIDATION", "La cantidad debe ser mayor a cero");
+        }
+
+        const items = carts.get(customer.id);
+        const current = items?.get(productCode);
+
+        if (!items || current === undefined) {
+          throw new ServiceError("NOT_FOUND", "El producto no está en tu carrito");
+        }
+
+        if (quantity < current) {
+          items.set(productCode, current - quantity);
+        } else {
+          items.delete(productCode);
+        }
+      },
     },
   };
 

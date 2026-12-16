@@ -13,6 +13,7 @@ import { services } from "@/services";
 import { mensajeDeServicio as getServiceErrorMessage } from "@/utils/mensaje-error";
 import { Alerta, Campo } from "@/components/formulario";
 import { Icon } from "@/components/Icon";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -23,8 +24,9 @@ export default function ResetPasswordForm() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!mail || !token || isLoading) return;
     setError("");
@@ -33,7 +35,11 @@ export default function ResetPasswordForm() {
       setError(PASSWORD_ERROR_MESSAGE);
       return;
     }
-    if (!window.confirm("¿Está seguro de restablecer su contraseña?")) return;
+    setIsConfirming(true);
+  }
+
+  async function handleConfirm() {
+    if (!mail || !token || isLoading) return;
 
     setIsLoading(true);
     try {
@@ -46,6 +52,7 @@ export default function ResetPasswordForm() {
     } catch (error) {
       setError(getServiceErrorMessage(error));
     } finally {
+      setIsConfirming(false);
       setIsLoading(false);
     }
   }
@@ -102,6 +109,14 @@ export default function ResetPasswordForm() {
             {isLoading ? "Guardando..." : "Actualizar contraseña"}
           </button>
         </form>
+      )}
+      {isConfirming && (
+        <ConfirmModal
+          detalle="Se actualizará la contraseña de tu cuenta."
+          procesando={isLoading}
+          onConfirmar={handleConfirm}
+          onCancelar={() => setIsConfirming(false)}
+        />
       )}
     </>
   );
