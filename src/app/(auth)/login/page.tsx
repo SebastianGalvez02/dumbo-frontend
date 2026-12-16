@@ -14,6 +14,8 @@ import type { Session } from "@/types/session";
 import { mensajeDeServicio as getServiceErrorMessage } from "@/utils/mensaje-error";
 import { Alerta, Campo } from "@/components/formulario";
 import { Icon } from "@/components/Icon";
+import { ConfirmModal } from "@/components/ConfirmModal";
+
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +25,7 @@ export default function LoginPage() {
   const [temporaryToken, setTemporaryToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
 
   function resetPasswordFields() {
     setPassword("");
@@ -58,7 +61,7 @@ export default function LoginPage() {
     }
   }
 
-  async function handleInitialPasswordChange(event: FormEvent<HTMLFormElement>) {
+  function handleInitialPasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isLoading || !temporaryToken) return;
     setError("");
@@ -67,7 +70,11 @@ export default function LoginPage() {
       setError(PASSWORD_ERROR_MESSAGE);
       return;
     }
-    if (!window.confirm("¿Está seguro de cambiar su contraseña?")) return;
+    setIsConfirming(true);
+  }
+
+  async function handleInitialPasswordChange() {
+    if (isLoading || !temporaryToken) return;
 
     setIsLoading(true);
     let passwordChanged = false;
@@ -87,6 +94,7 @@ export default function LoginPage() {
         setError(getServiceErrorMessage(error));
       }
     } finally {
+      setIsConfirming(false);
       setIsLoading(false);
     }
   }
@@ -116,7 +124,7 @@ export default function LoginPage() {
           <h2>Cambia tu contraseña inicial</h2>
           <p>Por seguridad, debes crear una nueva contraseña antes de continuar. {PASSWORD_REQUIREMENTS}</p>
         </div>
-        <form onSubmit={handleInitialPasswordChange}>
+        <form onSubmit={handleInitialPasswordSubmit}>
           <Campo
             etiqueta="Nueva contraseña"
             icono="lock"
@@ -136,6 +144,14 @@ export default function LoginPage() {
             Volver al inicio de sesión
           </button>
         </form>
+        {isConfirming && (
+          <ConfirmModal
+            detalle="Se reemplazará tu contraseña inicial por la nueva."
+            procesando={isLoading}
+            onConfirmar={handleInitialPasswordChange}
+            onCancelar={() => setIsConfirming(false)}
+          />
+        )}
       </>
     );
   }
