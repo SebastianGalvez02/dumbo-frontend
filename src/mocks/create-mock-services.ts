@@ -45,6 +45,8 @@ export function createMockServices(
 
   const sessions = new Map<string, Session>();
 
+  const carts = new Map<number, Map<string, number>>();
+
   const resetTokens = new Map<
     string,
     { accountId: number; expiresAt: number }
@@ -115,6 +117,8 @@ export function createMockServices(
         "No tienes permisos para realizar esta operación.",
       );
     }
+
+    return account;
   }
 
   function invalidateSessions(accountId: number) {
@@ -706,6 +710,43 @@ export function createMockServices(
         });
 
         return result;
+      },
+    },
+    cart: {
+      async list() {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+        const items = carts.get(customer.id) ?? new Map<string, number>();
+
+        return [...items].flatMap(([code, quantity]) => {
+          const product = products.find((item) => item.code === code);
+          return product ? [{ product: { ...product }, quantity }] : [];
+        });
+      },
+
+      async add(input) {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+
+        if (!Number.isInteger(input.quantity) || input.quantity <= 0) {
+          throw new ServiceError("VALIDATION", "La cantidad debe ser mayor a cero");
+        }
+
+        const product = products.find((item) => item.code === input.productCode);
+
+        if (!product || product.stock <= 0) {
+          throw new ServiceError("NOT_FOUND", "Producto no disponible");
+        }
+
+        const items = carts.get(customer.id) ?? new Map<string, number>();
+        const previous = items.get(product.code) ?? 0;
+
+        if (input.quantity > product.stock - previous) {
+          throw new ServiceError("VALIDATION", "La cantidad solicitada supera el stock disponible");
+        }
+
+        items.set(product.code, previous + input.quantity);
+        carts.set(customer.id, items);
       },
     },
   };

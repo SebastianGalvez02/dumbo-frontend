@@ -7,14 +7,27 @@ import type { Product } from "@/types/product";
 import { mensajeDeServicio } from "@/utils/mensaje-error";
 import { Icon } from "@/components/Icon";
 import { Alerta } from "@/components/formulario";
-
-const formatoPrecio = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });
+import { useSession } from "@/hooks/use-session";
+import { formatoPrecio } from "@/utils/formato-precio";
+import { DetalleProducto } from "./DetalleProducto";
 
 export function Catalogo() {
   const [productos, setProductos] = useState<Product[] | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todos");
+
+  const sesion = useSession();
+  const esCliente = sesion?.role === "Cliente";
+  const [aviso, setAviso] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
+  const [seleccionado, setSeleccionado] = useState<Product | null>(null);
+
+  // El aviso de "agregado al carrito" desaparece solo a los 4 segundos.
+  useEffect(() => {
+    if (!aviso) return;
+    const temporizador = setTimeout(() => setAviso(null), 4000);
+    return () => clearTimeout(temporizador);
+  }, [aviso]);
 
   // Carga inicial de los productos.
   useEffect(() => {
@@ -106,7 +119,11 @@ export function Catalogo() {
               </div>
               <div className="product-info">
                 <span>{p.category}</span>
-                <h3>{p.name}</h3>
+                <h3>
+                  <button type="button" className="product-link" onClick={() => setSeleccionado(p)}>
+                    {p.name}
+                  </button>
+                </h3>
                 <div className="product-bottom">
                   <strong className="price">{formatoPrecio.format(p.price)}</strong>
                   <small className="product-brand">{p.brand}</small>
@@ -114,6 +131,19 @@ export function Catalogo() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+      {seleccionado && (
+        <DetalleProducto
+          producto={seleccionado}
+          esCliente={esCliente}
+          onCerrar={() => setSeleccionado(null)}
+          onResultado={(tipo, texto) => setAviso({ tipo, texto })}
+        />
+      )}
+      {aviso && (
+        <div className="cart-toast" role="status">
+          <Alerta tipo={aviso.tipo}>{aviso.texto}</Alerta>
         </div>
       )}
     </section>

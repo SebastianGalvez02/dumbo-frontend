@@ -1,13 +1,8 @@
-import { EstadoVacio } from "@/components/EstadoVacio";
+import { MiCarrito } from "./MiCarrito";
 
+// Depende de la sesión del navegador: no se valida como navegación instantánea.
 export const instant = false;
 
 export default function CarritoPage() {
-  return (
-    <EstadoVacio
-      icono="cart"
-      titulo="Tu carrito está vacío"
-      descripcion="Aquí verás los productos que agregues desde el catálogo."
-    />
-  );
+  return <MiCarrito />;
 }
