@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Alerta } from "@/components/formulario";
+import { dataSource } from "@/services";
 import type { UserContact } from "@/types/users";
 import { esTelefonoValido, formatearTelefono, MENSAJE_TELEFONO } from "@/lib/validaciones";
 
@@ -81,7 +82,9 @@ export function EmployeeForm({ isEditing, initialValues, error, onCancel, onSubm
           <Icon name="lock" size={17} />
           {isEditing
             ? "La contraseña no puede editarse desde esta sección."
-            : "La contraseña inicial une todos los nombres y apellidos, en minúsculas y sin tildes ni espacios (por ejemplo, Juan Pérez → juanperez). Deberá cambiarse en el primer acceso."}
+            : dataSource === "api"
+              ? "La contraseña inicial es el primer nombre y el primer apellido, sin tildes (por ejemplo, Juan Pérez → JuanPerez). Deberá cambiarse en el primer acceso."
+              : "La contraseña inicial une todos los nombres y apellidos, en minúsculas y sin tildes ni espacios (por ejemplo, Juan Pérez → juanperez). Deberá cambiarse en el primer acceso."}
         </div>
 
         {errorMessage && <Alerta tipo="error">{errorMessage}</Alerta>}
