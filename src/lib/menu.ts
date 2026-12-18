@@ -27,6 +27,13 @@ export const MENU: Record<Role, Seccion[]> = {
       titulo: "Mi carrito",
       subtitulo: "Revisa tu selección antes de continuar.",
     },
+    {
+      ruta: "/pedidos",
+      etiqueta: "Mis pedidos",
+      icono: "file",
+      titulo: "Mis pedidos",
+      subtitulo: "Revisa tus compras pagadas.",
+    },
   ],
   Trabajador: [
     {

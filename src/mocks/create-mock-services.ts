@@ -8,6 +8,7 @@ import type {
   Employee,
   UserContact,
 } from "@/types/users";
+import type { Order } from "@/types/order";
 import type {
   CreateProductInput,
   ImportProductsResult,
@@ -46,6 +47,10 @@ export function createMockServices(
   const sessions = new Map<string, Session>();
 
   const carts = new Map<number, Map<string, number>>();
+
+  const orders: { customerId: number; purchaseKey: string; order: Order }[] = [];
+  let nextOrderId = 1;
+  let nextPaymentId = 1;
 
   const resetTokens = new Map<
     string,
@@ -278,6 +283,18 @@ export function createMockServices(
     }
 
     return customer;
+  }
+
+  function findOrder(customerId: number, orderId: number) {
+    const item = orders.find(
+      (entry) => entry.customerId === customerId && entry.order.id === orderId,
+    );
+
+    if (!item) {
+      throw new ServiceError("NOT_FOUND", "Pedido no encontrado");
+    }
+
+    return item.order;
   }
 
   function productErrors(
@@ -813,6 +830,112 @@ export function createMockServices(
         } else {
           items.delete(productCode);
         }
+      },
+    },
+    orders: {
+      async list() {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+
+        return orders
+          .filter((entry) => entry.customerId === customer.id)
+          .map((entry) => structuredClone(entry.order))
+          .reverse();
+      },
+
+      async create(purchaseKey) {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+
+        const existing = orders.find(
+          (entry) => entry.customerId === customer.id && entry.purchaseKey === purchaseKey,
+        );
+        if (existing) return structuredClone(existing.order);
+
+        const cart = carts.get(customer.id);
+        if (!cart || cart.size === 0) {
+          throw new ServiceError("CONFLICT", "El carrito está vacío");
+        }
+
+        const lines = [...cart].flatMap(([code, quantity]) => {
+          const product = products.find((item) => item.code === code);
+          return product ? [{ product, quantity }] : [];
+        });
+
+        if (lines.some((line) => line.product.stock < line.quantity)) {
+          throw new ServiceError("CONFLICT", "Stock insuficiente al iniciar el pago");
+        }
+
+        // Igual que el backend: se reservan las unidades y se vacía el carrito.
+        for (const line of lines) {
+          line.product.stock -= line.quantity;
+        }
+        carts.delete(customer.id);
+
+        const order: Order = {
+          id: nextOrderId++,
+          status: "Pendiente",
+          total: lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0),
+          currency: "CLP",
+          createdAt: new Date().toISOString(),
+          items: lines.map((line) => ({
+            productCode: line.product.code,
+            productName: line.product.name,
+            quantity: line.quantity,
+            unitPrice: line.product.price,
+            imageUrl: line.product.imageUrl,
+          })),
+          payment: null,
+        };
+
+        orders.push({ customerId: customer.id, purchaseKey, order });
+        return structuredClone(order);
+      },
+
+      async pay(orderId) {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+        const order = findOrder(customer.id, orderId);
+
+        if (order.status === "Cancelado") {
+          throw new ServiceError("CONFLICT", "El pedido no admite pagos.");
+        }
+
+        if (order.status === "Pendiente") {
+          if (order.payment?.status === "Pendiente") {
+            // Simula que el cliente ya pagó en Mercado Pago.
+            order.payment = { ...order.payment, status: "Aprobado", checkoutUrl: null };
+            order.status = "Pagado";
+          } else {
+            order.payment = {
+              id: nextPaymentId++,
+              status: "Pendiente",
+              checkoutUrl: "/catalogo",
+            };
+          }
+        }
+
+        return structuredClone(order);
+      },
+
+      async cancel(orderId) {
+        beforeOperation();
+        const customer = requireRole("Cliente");
+        const order = findOrder(customer.id, orderId);
+
+        if (order.status !== "Pendiente") {
+          throw new ServiceError("CONFLICT", "El pedido no admite cancelación");
+        }
+
+        if (order.payment && order.payment.status !== "Rechazado") {
+          throw new ServiceError("CONFLICT", "Hay un pago pendiente de conciliación");
+        }
+
+        for (const item of order.items) {
+          const product = products.find((p) => p.code === item.productCode);
+          if (product) product.stock += item.quantity;
+        }
+        order.status = "Cancelado";
       },
     },
   };

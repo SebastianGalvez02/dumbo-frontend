@@ -7,12 +7,14 @@ import type { CustomerService } from "./contracts/customer-service";
 import type { EmployeeService } from "./contracts/employee-service";
 import type { ProductService } from "./contracts/product-service";
 import type { CartService } from "./contracts/cart-service";
+import type { OrderService } from "./contracts/order-service";
 
 export type { AuthenticationService } from "./contracts/authentication-service";
 export type { CustomerService } from "./contracts/customer-service";
 export type { EmployeeService } from "./contracts/employee-service";
 export type { ProductService } from "./contracts/product-service";
 export type { CartService } from "./contracts/cart-service";
+export type { OrderService } from "./contracts/order-service";
 
 export interface Services {
   authentication: AuthenticationService;
@@ -20,6 +22,7 @@ export interface Services {
   employees: EmployeeService;
   products: ProductService;
   cart: CartService;
+  orders: OrderService;
 }
 
 const dataSource = process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock";

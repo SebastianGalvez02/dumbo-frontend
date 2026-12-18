@@ -5,11 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { clearSession } from "@/context/session-store";
 import { useSession } from "@/hooks/use-session";
 import { buscarSeccion, rutaInicio } from "@/lib/menu";
+import { recuperarSesionDePago } from "@/lib/sesion-pago";
 import { services } from "@/services";
 import { mensajeDeServicio } from "@/utils/mensaje-error";
 import { Alerta } from "./formulario";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+
+if (typeof window !== "undefined") recuperarSesionDePago();
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();

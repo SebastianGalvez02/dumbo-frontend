@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { services } from "@/services";
 import type { CartItem } from "@/types/cart";
 import { mensajeDeServicio } from "@/utils/mensaje-error";
@@ -10,6 +11,11 @@ import { EstadoVacio } from "@/components/EstadoVacio";
 import { Icon } from "@/components/Icon";
 import { formatoPrecio } from "@/utils/formato-precio";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { generarUuid } from "@/utils/uuid";
+import type { Order } from "@/types/order";
+import { ServiceError } from "@/services/contracts/service-error";
+import { conciliarPedidos, devolverAlCarrito } from "@/lib/pedidos";
+import { guardarSesionParaPago } from "@/lib/sesion-pago";
 
 export function MiCarrito() {
   const [items, setItems] = useState<CartItem[] | null>(null);
@@ -19,6 +25,10 @@ export function MiCarrito() {
   const [procesando, setProcesando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState("");
   const [aviso, setAviso] = useState("");
+  const router = useRouter();
+  const [confirmarPedido, setConfirmarPedido] = useState(false);
+  const [creandoPedido, setCreandoPedido] = useState(false);
+  const [errorPedido, setErrorPedido] = useState("");
 
   useEffect(() => {
     if (!aviso) return;
@@ -28,8 +38,9 @@ export function MiCarrito() {
 
   useEffect(() => {
     let activo = true;
-    services.cart
-      .list()
+    conciliarPedidos()
+      .catch(() => undefined)
+      .then(() => services.cart.list())
       .then((lista) => {
         if (activo) setItems(lista);
       })
@@ -79,6 +90,32 @@ export function MiCarrito() {
     }
   }
 
+  async function irAPagar() {
+    if (creandoPedido) return;
+    setCreandoPedido(true);
+    setErrorPedido("");
+    let pedido: Order | null = null;
+    try {
+      pedido = await services.orders.create(generarUuid());
+      const conPago = await services.orders.pay(pedido.id);
+      const url = conPago.payment?.checkoutUrl;
+      if (!url) throw new ServiceError("SIN_URL", "Mercado Pago no entregó el enlace de pago. Intenta nuevamente.");
+      // Las URL que empiezan con "/" vienen del mock; las reales son de Mercado Pago.
+      guardarSesionParaPago();
+      if (url.startsWith("/")) router.push(url);
+      else window.location.assign(url);
+    } catch (err) {
+      if (pedido) await devolverAlCarrito(pedido).catch(() => undefined);
+      try {
+        setItems(await services.cart.list());
+      } catch {
+        // Si falla, se mantiene la lista que ya estaba en pantalla.
+      }
+      setErrorPedido(mensajeDeServicio(err));
+      setConfirmarPedido(false);
+      setCreandoPedido(false);
+    }
+  }
   if (error) return <Alerta tipo="error">{error}</Alerta>;
   if (items === null) return <p className="table-message">Cargando tu carrito...</p>;
   const mensajeAviso = aviso && (
@@ -105,6 +142,7 @@ export function MiCarrito() {
   return (
     <div className="panel table-panel">
       {errorEliminar && !porEliminar && <Alerta tipo="error">{errorEliminar}</Alerta>}
+      {errorPedido && <Alerta tipo="error">{errorPedido}</Alerta>}
       <div className="table-scroll">
         <table>
           <thead>
@@ -158,6 +196,9 @@ export function MiCarrito() {
       <div className="cart-total">
         <span>Total</span>
         <strong>{formatoPrecio.format(total)}</strong>
+        <button type="button" className="btn btn-primary" onClick={() => setConfirmarPedido(true)}>
+          Ir a pagar
+        </button>
       </div>
       {porEliminar && (
         <ConfirmModal
@@ -197,6 +238,14 @@ export function MiCarrito() {
           )}
           {errorEliminar && <Alerta tipo="error">{errorEliminar}</Alerta>}
         </ConfirmModal>
+      )}
+      {confirmarPedido && (
+        <ConfirmModal
+          detalle={`Se creará tu pedido por ${formatoPrecio.format(total)} y te llevaremos a Mercado Pago para pagarlo.`}
+          procesando={creandoPedido}
+          onConfirmar={irAPagar}
+          onCancelar={() => setConfirmarPedido(false)}
+        />
       )}
       {mensajeAviso}
     </div>

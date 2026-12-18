@@ -4,6 +4,7 @@ import { apiCustomerService } from "./customer-service";
 import { apiEmployeeService } from "./employee-service";
 import { apiProductService } from "./product-service";
 import { apiCartService } from "./cart-service";
+import { apiOrderService } from "./order-service";
 
 /** Implementación de los servicios que llama al backend real. */
 export const apiServices: Services = {
@@ -12,4 +13,5 @@ export const apiServices: Services = {
   employees: apiEmployeeService,
   products: apiProductService,
   cart: apiCartService,
+  orders: apiOrderService,
 };
