@@ -10,7 +10,7 @@ import {
   MENSAJE_TELEFONO as INVALID_PHONE_MESSAGE,
 } from "@/lib/validaciones";
 import { services } from "@/services";
-import type { Customer, RegisterCustomerInput } from "@/types/users";
+import type { CustomerRegistration, RegisterCustomerInput } from "@/types/users";
 import { mensajeDeServicio as getServiceErrorMessage } from "@/utils/mensaje-error";
 
 type RegistrationMode = "self" | "employee";
@@ -18,7 +18,7 @@ type RegistrationMode = "self" | "employee";
 interface CustomerRegistrationFormProps {
   mode: RegistrationMode;
   /** Si se entrega, se llama al registrar (en vez de mostrar el aviso interno). */
-  onRegistered?: (customer: Customer) => void;
+  onRegistered?: (result: CustomerRegistration) => void;
   /** Si se entrega, se muestra un botón "Cancelar" (por ejemplo, dentro de una ventana). */
   onCancel?: () => void;
 }
@@ -26,7 +26,7 @@ interface CustomerRegistrationFormProps {
 export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: CustomerRegistrationFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
-  const [registeredMail, setRegisteredMail] = useState("");
+  const [registered, setRegistered] = useState<CustomerRegistration | null>(null);
   const [pendingInput, setPendingInput] = useState<RegisterCustomerInput | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,7 +46,7 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
     const mail = readField("mail");
 
     setError("");
-    setRegisteredMail("");
+    setRegistered(null);
 
     if (!name || !lastName || !phone || !mail) {
       setError("Completa todos los campos obligatorios.");
@@ -66,13 +66,13 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
     setIsSubmitting(true);
 
     try {
-      const customer = isSelfRegistration
+      const result = isSelfRegistration
         ? await services.customers.register(pendingInput)
         : await services.customers.registerByEmployee(pendingInput);
 
       formRef.current?.reset();
-      if (onRegistered) onRegistered(customer);
-      else setRegisteredMail(customer.mail);
+      if (onRegistered) onRegistered(result);
+      else setRegistered(result);
     } catch (error) {
       setError(getServiceErrorMessage(error));
     } finally {
@@ -81,17 +81,26 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
     }
   }
 
-  if (isSelfRegistration && registeredMail) {
+  if (isSelfRegistration && registered) {
     return (
       <div className="grid gap-4">
-        <Alerta tipo="exito">Cuenta creada para {registeredMail}.</Alerta>
+        <Alerta tipo={registered.mailSent ? "exito" : "error"}>
+          Cuenta creada para {registered.customer.mail}.
+        </Alerta>
         <p className="text-sm text-(--muted)">
-          Te enviamos un correo con tu contraseña inicial. El sistema te pedirá
-          cambiarla la primera vez que ingreses.
+          {registered.mailSent
+            ? "Te enviamos un correo con tu contraseña inicial. El sistema te pedirá cambiarla la primera vez que ingreses."
+            : registered.message}
         </p>
-        <Link href="/login" className="btn btn-primary btn-wide">
-          Ir a iniciar sesión
-        </Link>
+        {registered.mailSent ? (
+          <Link href="/login" className="btn btn-primary btn-wide">
+            Ir a iniciar sesión
+          </Link>
+        ) : (
+          <Link href="/recuperar-contrasena" className="btn btn-primary btn-wide">
+            Recuperar contraseña
+          </Link>
+        )}
       </div>
     );
   }
@@ -129,10 +138,11 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
         </fieldset>
 
         {error && <Alerta tipo="error">{error}</Alerta>}
-        {registeredMail && (
-          <Alerta tipo="exito">
-            Cliente registrado con el correo {registeredMail}. El sistema le pedirá cambiar
-            su contraseña inicial cuando inicie sesión.
+        {registered && (
+          <Alerta tipo={registered.mailSent ? "exito" : "error"}>
+            {registered.mailSent
+              ? `Cliente registrado con el correo ${registered.customer.mail}. El sistema le pedirá cambiar su contraseña inicial cuando inicie sesión.`
+              : registered.message}
           </Alerta>
         )}
 

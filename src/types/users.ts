@@ -22,3 +22,9 @@ export type UpdateEmployeeInput = Partial<UserContact>;
 export interface ChangeAccountStatusInput {
     isEnabled: boolean;
 }
+
+export interface CustomerRegistration {
+  customer: Customer;
+  mailSent: boolean;
+  message: string;
+}

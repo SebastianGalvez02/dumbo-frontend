@@ -9,6 +9,7 @@ import type {
   UserContact,
 } from "@/types/users";
 import type { Order } from "@/types/order";
+import type { CategoryInventory, DailySales, ReportFilter, TopProduct } from "@/types/report";
 import type {
   CreateProductInput,
   ImportProductsResult,
@@ -102,7 +103,7 @@ export function createMockServices(
     return account;
   }
 
-  function requireRole(role: Role) {
+  function requireRole(...roles: Role[]) {
     if (!activeToken) {
       throw new ServiceError("UNAUTHORIZED", "Debes iniciar sesión.");
     }
@@ -116,7 +117,7 @@ export function createMockServices(
       );
     }
 
-    if (account.role !== role) {
+    if (!roles.includes(account.role)) {
       throw new ServiceError(
         "FORBIDDEN",
         "No tienes permisos para realizar esta operación.",
@@ -407,6 +408,24 @@ export function createMockServices(
     return `data:${file.type};base64,${btoa(binary)}`;
   }
 
+  function validarRango({ from, to }: ReportFilter) {
+    if (from > to) {
+      throw new ServiceError("VALIDATION", "La fecha inicial no puede superar la fecha final");
+    }
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 >= 90) {
+      throw new ServiceError("VALIDATION", "El período máximo es de 90 días");
+    }
+  }
+
+  function pedidosPagadosEntre({ from, to }: ReportFilter) {
+    return orders
+      .map((entry) => entry.order)
+      .filter((order) => {
+        const dia = order.createdAt.slice(0, 10);
+        return order.status === "Pagado" && dia >= from && dia <= to;
+      });
+  }
+
   const services: Services = {
     authentication: {
       async signIn(input) {
@@ -576,7 +595,7 @@ export function createMockServices(
     customers: {
       async list() {
         beforeOperation();
-        requireRole("Trabajador");
+        requireRole("Trabajador", "Administrador");
 
         return accounts
           .filter((account) => account.role === "Cliente")
@@ -586,23 +605,21 @@ export function createMockServices(
       async register(input) {
         beforeOperation();
 
-        return toCustomer(
-          createAccount(input, "Cliente"),
-        );
+        const customer = toCustomer(createAccount(input, "Cliente"));
+        return { customer, mailSent: true, message: "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial" };
       },
 
       async registerByEmployee(input) {
         beforeOperation();
         requireRole("Trabajador");
 
-        return toCustomer(
-          createAccount(input, "Cliente"),
-        );
+        const customer = toCustomer(createAccount(input, "Cliente"));
+        return { customer, mailSent: true, message: "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial" };
       },
 
       async update(customerId, input) {
         beforeOperation();
-        requireRole("Trabajador");
+        const usuario = requireRole("Trabajador", "Administrador");
 
         const account = findCustomer(customerId);
         const contact = readContact({
@@ -613,6 +630,11 @@ export function createMockServices(
         });
 
         assertUniqueMail(contact.mail, account.id);
+
+        if (usuario.role !== "Administrador" && contact.mail !== account.mail) {
+          throw new ServiceError("FORBIDDEN", "Solo un administrador puede modificar el correo del cliente");
+        }
+
         Object.assign(account, contact);
 
         return toCustomer(account);
@@ -936,6 +958,60 @@ export function createMockServices(
           if (product) product.stock += item.quantity;
         }
         order.status = "Cancelado";
+      },
+    },
+    reports: {
+      async sales(filter) {
+        beforeOperation();
+        requireRole("Administrador");
+        validarRango(filter);
+
+        const porDia = new Map<string, DailySales>();
+        for (const order of pedidosPagadosEntre(filter)) {
+          const date = order.createdAt.slice(0, 10);
+          const fila = porDia.get(date) ?? { date, currency: order.currency, orders: 0, amount: 0 };
+          fila.orders += 1;
+          fila.amount += order.total;
+          porDia.set(date, fila);
+        }
+        return [...porDia.values()].sort((a, b) => a.date.localeCompare(b.date));
+      },
+
+      async topProducts(filter) {
+        beforeOperation();
+        requireRole("Administrador");
+        validarRango(filter);
+
+        const porProducto = new Map<string, TopProduct>();
+        for (const order of pedidosPagadosEntre(filter)) {
+          for (const item of order.items) {
+            const fila = porProducto.get(item.productCode) ?? {
+              key: item.productCode,
+              name: item.productName,
+              currency: order.currency,
+              units: 0,
+              amount: 0,
+            };
+            fila.units += item.quantity;
+            fila.amount += item.unitPrice * item.quantity;
+            porProducto.set(item.productCode, fila);
+          }
+        }
+        return [...porProducto.values()].sort((a, b) => b.units - a.units).slice(0, 10);
+      },
+
+      async inventory() {
+        beforeOperation();
+        requireRole("Administrador");
+
+        const porCategoria = new Map<string, CategoryInventory>();
+        for (const product of products) {
+          const fila = porCategoria.get(product.category) ?? { category: product.category, products: 0, stock: 0 };
+          fila.products += 1;
+          fila.stock += product.stock;
+          porCategoria.set(product.category, fila);
+        }
+        return [...porCategoria.values()].sort((a, b) => a.category.localeCompare(b.category));
       },
     },
   };
