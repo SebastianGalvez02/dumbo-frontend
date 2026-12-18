@@ -10,6 +10,8 @@ import { Alerta } from "@/components/formulario";
 import { useSession } from "@/hooks/use-session";
 import { formatoPrecio } from "@/utils/formato-precio";
 import { DetalleProducto } from "./DetalleProducto";
+import { conciliarPedidos } from "@/lib/pedidos";
+import { hayPagoPorRevisar, terminarRevisionDePago } from "@/lib/sesion-pago";
 
 export function Catalogo() {
   const [productos, setProductos] = useState<Product[] | null>(null);
@@ -32,8 +34,12 @@ export function Catalogo() {
   // Carga inicial de los productos.
   useEffect(() => {
     let activo = true;
-    services.products
-      .list()
+    const revision = hayPagoPorRevisar()
+      ? conciliarPedidos().catch(() => undefined).finally(terminarRevisionDePago)
+      : Promise.resolve();
+
+    revision
+      .then(() => services.products.list())
       .then((lista) => {
         if (activo) setProductos(lista);
       })
