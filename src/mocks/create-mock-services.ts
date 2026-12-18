@@ -9,6 +9,7 @@ import type {
   UserContact,
 } from "@/types/users";
 import type { Order } from "@/types/order";
+import type { CategoryInventory, DailySales, ReportFilter, TopProduct } from "@/types/report";
 import type {
   CreateProductInput,
   ImportProductsResult,
@@ -405,6 +406,24 @@ export function createMockServices(
     }
 
     return `data:${file.type};base64,${btoa(binary)}`;
+  }
+
+  function validarRango({ from, to }: ReportFilter) {
+    if (from > to) {
+      throw new ServiceError("VALIDATION", "La fecha inicial no puede superar la fecha final");
+    }
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 >= 90) {
+      throw new ServiceError("VALIDATION", "El período máximo es de 90 días");
+    }
+  }
+
+  function pedidosPagadosEntre({ from, to }: ReportFilter) {
+    return orders
+      .map((entry) => entry.order)
+      .filter((order) => {
+        const dia = order.createdAt.slice(0, 10);
+        return order.status === "Pagado" && dia >= from && dia <= to;
+      });
   }
 
   const services: Services = {
@@ -936,6 +955,60 @@ export function createMockServices(
           if (product) product.stock += item.quantity;
         }
         order.status = "Cancelado";
+      },
+    },
+    reports: {
+      async sales(filter) {
+        beforeOperation();
+        requireRole("Administrador");
+        validarRango(filter);
+
+        const porDia = new Map<string, DailySales>();
+        for (const order of pedidosPagadosEntre(filter)) {
+          const date = order.createdAt.slice(0, 10);
+          const fila = porDia.get(date) ?? { date, currency: order.currency, orders: 0, amount: 0 };
+          fila.orders += 1;
+          fila.amount += order.total;
+          porDia.set(date, fila);
+        }
+        return [...porDia.values()].sort((a, b) => a.date.localeCompare(b.date));
+      },
+
+      async topProducts(filter) {
+        beforeOperation();
+        requireRole("Administrador");
+        validarRango(filter);
+
+        const porProducto = new Map<string, TopProduct>();
+        for (const order of pedidosPagadosEntre(filter)) {
+          for (const item of order.items) {
+            const fila = porProducto.get(item.productCode) ?? {
+              key: item.productCode,
+              name: item.productName,
+              currency: order.currency,
+              units: 0,
+              amount: 0,
+            };
+            fila.units += item.quantity;
+            fila.amount += item.unitPrice * item.quantity;
+            porProducto.set(item.productCode, fila);
+          }
+        }
+        return [...porProducto.values()].sort((a, b) => b.units - a.units).slice(0, 10);
+      },
+
+      async inventory() {
+        beforeOperation();
+        requireRole("Administrador");
+
+        const porCategoria = new Map<string, CategoryInventory>();
+        for (const product of products) {
+          const fila = porCategoria.get(product.category) ?? { category: product.category, products: 0, stock: 0 };
+          fila.products += 1;
+          fila.stock += product.stock;
+          porCategoria.set(product.category, fila);
+        }
+        return [...porCategoria.values()].sort((a, b) => a.category.localeCompare(b.category));
       },
     },
   };
