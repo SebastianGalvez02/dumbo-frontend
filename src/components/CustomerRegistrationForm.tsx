@@ -9,7 +9,7 @@ import {
   formatearTelefono as formatPhone,
   MENSAJE_TELEFONO as INVALID_PHONE_MESSAGE,
 } from "@/lib/validaciones";
-import { services } from "@/services";
+import { dataSource, services } from "@/services";
 import type { Customer, RegisterCustomerInput } from "@/types/users";
 import { mensajeDeServicio as getServiceErrorMessage } from "@/utils/mensaje-error";
 
@@ -66,13 +66,16 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
     setIsSubmitting(true);
 
     try {
-      const customer = isSelfRegistration
-        ? await services.customers.register(pendingInput)
-        : await services.customers.registerByEmployee(pendingInput);
+      if (isSelfRegistration) {
+        const { mail } = await services.customers.register(pendingInput);
+        setRegisteredMail(mail);
+      } else {
+        const customer = await services.customers.registerByEmployee(pendingInput);
+        if (onRegistered) onRegistered(customer);
+        else setRegisteredMail(customer.mail);
+      }
 
       formRef.current?.reset();
-      if (onRegistered) onRegistered(customer);
-      else setRegisteredMail(customer.mail);
     } catch (error) {
       setError(getServiceErrorMessage(error));
     } finally {
@@ -86,8 +89,9 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
       <div className="grid gap-4">
         <Alerta tipo="exito">Cuenta creada para {registeredMail}.</Alerta>
         <p className="text-sm text-(--muted)">
-          Para entrar por primera vez, usa tus nombres y apellidos unidos en minúsculas,
-          sin espacios ni tildes, como contraseña. El sistema te pedirá cambiarla.
+          {dataSource === "api"
+            ? "Usa la contraseña inicial enviada a tu correo. El sistema te pedirá cambiarla."
+            : "Para entrar por primera vez, usa tus nombres y apellidos unidos en minúsculas, sin espacios ni tildes. El sistema te pedirá cambiar la contraseña."}
         </p>
         <Link href="/login" className="btn btn-primary btn-wide">
           Ir a iniciar sesión
@@ -138,8 +142,9 @@ export function CustomerRegistrationForm({ mode, onRegistered, onCancel }: Custo
 
         {!isSelfRegistration && (
           <p className="text-sm text-(--muted)">
-            La contraseña inicial se genera con los nombres y apellidos unidos,
-            en minúsculas, sin espacios ni tildes.
+            {dataSource === "api"
+              ? "Dumbo enviará la contraseña inicial al correo del cliente."
+              : "La contraseña inicial se genera con los nombres y apellidos unidos, en minúsculas, sin espacios ni tildes."}
           </p>
         )}
 

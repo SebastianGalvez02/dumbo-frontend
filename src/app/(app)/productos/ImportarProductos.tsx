@@ -67,7 +67,7 @@ export function ImportarProductos() {
     }
   }
 
-  const creados = resultado?.createdProducts.length ?? 0;
+  const creados = resultado?.registeredCount ?? 0;
   const rechazados = resultado?.rejectedRows ?? [];
 
   return (

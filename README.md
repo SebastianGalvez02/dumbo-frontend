@@ -77,8 +77,9 @@ Copy-Item .env.example .env
 ```
 
 - `NEXT_PUBLIC_DATA_SOURCE=mock` utiliza los datos y servicios simulados. Es el modo predeterminado.
-- `NEXT_PUBLIC_DATA_SOURCE=api` queda reservado para la conexión con el backend. Hasta que exista el adaptador, la aplicación informa que el modo no está disponible.
-- `NEXT_PUBLIC_API_URL` es la URL del backend. El perfil HTTP local de Dumbo utiliza `http://localhost:5033`.
+- `NEXT_PUBLIC_DATA_SOURCE=api` usa la API de Dumbo. Es el modo predeterminado al compilar el Dockerfile.
+- `BACKEND_URL` apunta al backend desde el servidor de Next.js. Localmente usa `http://127.0.0.1:5033` por defecto. En Docker configura la dirección que pueda alcanzar el contenedor frontend.
+- Para desarrollo local, establece `NEXT_PUBLIC_DATA_SOURCE=api` en `.env.local` y reinicia Next.js. El navegador llama a `/api` en el mismo origen de la página.
 
 Reinicia el servidor de desarrollo después de cambiar estas variables. Para producción, configúralas antes de ejecutar `npm run build`.
 

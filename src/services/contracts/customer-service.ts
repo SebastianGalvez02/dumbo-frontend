@@ -6,7 +6,7 @@ import type {
 export interface CustomerService {
   list(): Promise<Customer[]>;
 
-  register(input: RegisterCustomerInput): Promise<Customer>;
+  register(input: RegisterCustomerInput): Promise<Pick<Customer, "mail">>;
 
   registerByEmployee(
     input: RegisterCustomerInput,

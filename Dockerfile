@@ -26,7 +26,9 @@ FROM base AS builder
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
-ENV NODE_ENV=production
+ARG NEXT_PUBLIC_DATA_SOURCE=api
+ENV NODE_ENV=production \
+    NEXT_PUBLIC_DATA_SOURCE=$NEXT_PUBLIC_DATA_SOURCE
 
 RUN npm run lint \
     && npm run build \

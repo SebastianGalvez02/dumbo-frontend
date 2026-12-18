@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { services } from "@/services";
+import { useSession } from "@/hooks/use-session";
+import { dataSource, services } from "@/services";
+import { agregarAlCarrito } from "@/services/checkout-api";
 import type { Product } from "@/types/product";
 import { mensajeDeServicio } from "@/utils/mensaje-error";
 import { Icon } from "@/components/Icon";
@@ -11,6 +13,23 @@ import { Alerta } from "@/components/formulario";
 const formatoPrecio = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });
 
 export function Catalogo() {
+  const sesion = useSession();
+  const permiteComprar = dataSource === "api" && sesion?.role === "Cliente";
+  const [agregando, setAgregando] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ mensaje: string; error: boolean } | null>(null);
+
+  async function agregar(codigo: string) {
+    setAgregando(codigo);
+    setAviso(null);
+    try {
+      await agregarAlCarrito(codigo);
+      setAviso({ mensaje: "Producto agregado al carrito.", error: false });
+    } catch (err) {
+      setAviso({ mensaje: mensajeDeServicio(err), error: true });
+    } finally {
+      setAgregando(null);
+    }
+  }
   const [productos, setProductos] = useState<Product[] | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
@@ -72,6 +91,7 @@ export function Catalogo() {
         </div>
       </div>
 
+      {aviso && <Alerta tipo={aviso.error ? "error" : "exito"}>{aviso.mensaje}</Alerta>}
       {visibles.length === 0 ? (
         <div className="panel empty-state">
           <span>
@@ -111,6 +131,12 @@ export function Catalogo() {
                   <strong className="price">{formatoPrecio.format(p.price)}</strong>
                   <small className="product-brand">{p.brand}</small>
                 </div>
+                {permiteComprar && p.stock > 0 && (
+                  <button className="btn btn-primary" type="button" disabled={agregando !== null}
+                    onClick={() => void agregar(p.code)}>
+                    {agregando === p.code ? "Agregando..." : "Agregar al carrito"}
+                  </button>
+                )}
               </div>
             </article>
           ))}

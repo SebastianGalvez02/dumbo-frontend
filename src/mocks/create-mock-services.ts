@@ -686,7 +686,7 @@ export function createMockServices(
         );
 
         const result: ImportProductsResult = {
-          createdProducts: [],
+          registeredCount: 0,
           rejectedRows: [],
         };
 
@@ -700,9 +700,8 @@ export function createMockServices(
               messages: errors,
             });
           } else {
-            result.createdProducts.push(
-              saveProduct(row, null),
-            );
+            saveProduct(row, null);
+            result.registeredCount++;
           }
         });
 
