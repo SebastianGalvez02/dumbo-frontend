@@ -103,7 +103,7 @@ export function createMockServices(
     return account;
   }
 
-  function requireRole(role: Role) {
+  function requireRole(...roles: Role[]) {
     if (!activeToken) {
       throw new ServiceError("UNAUTHORIZED", "Debes iniciar sesión.");
     }
@@ -117,7 +117,7 @@ export function createMockServices(
       );
     }
 
-    if (account.role !== role) {
+    if (!roles.includes(account.role)) {
       throw new ServiceError(
         "FORBIDDEN",
         "No tienes permisos para realizar esta operación.",
@@ -595,7 +595,7 @@ export function createMockServices(
     customers: {
       async list() {
         beforeOperation();
-        requireRole("Trabajador");
+        requireRole("Trabajador", "Administrador");
 
         return accounts
           .filter((account) => account.role === "Cliente")
@@ -605,23 +605,21 @@ export function createMockServices(
       async register(input) {
         beforeOperation();
 
-        return toCustomer(
-          createAccount(input, "Cliente"),
-        );
+        const customer = toCustomer(createAccount(input, "Cliente"));
+        return { customer, mailSent: true, message: "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial" };
       },
 
       async registerByEmployee(input) {
         beforeOperation();
         requireRole("Trabajador");
 
-        return toCustomer(
-          createAccount(input, "Cliente"),
-        );
+        const customer = toCustomer(createAccount(input, "Cliente"));
+        return { customer, mailSent: true, message: "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial" };
       },
 
       async update(customerId, input) {
         beforeOperation();
-        requireRole("Trabajador");
+        const usuario = requireRole("Trabajador", "Administrador");
 
         const account = findCustomer(customerId);
         const contact = readContact({
@@ -632,6 +630,11 @@ export function createMockServices(
         });
 
         assertUniqueMail(contact.mail, account.id);
+
+        if (usuario.role !== "Administrador" && contact.mail !== account.mail) {
+          throw new ServiceError("FORBIDDEN", "Solo un administrador puede modificar el correo del cliente");
+        }
+
         Object.assign(account, contact);
 
         return toCustomer(account);

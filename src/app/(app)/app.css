@@ -1442,3 +1442,9 @@ input[type="file"] {
 .report-table td {
   padding: 10px 14px;
 }
+
+.person-modal input[readonly] {
+  background: #f7f8f4;
+  color: var(--muted);
+  cursor: not-allowed;
+}

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { services } from "@/services";
-import type { Customer, UserContact } from "@/types/users";
+import type { Customer, CustomerRegistration, UserContact } from "@/types/users";
 import { mensajeDeServicio } from "@/utils/mensaje-error";
 import { CustomerRegistrationForm } from "@/components/CustomerRegistrationForm";
 import { Alerta } from "@/components/formulario";
 import { Icon } from "@/components/Icon";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { useSession } from "@/hooks/use-session";
 import { FormularioCliente } from "./FormularioCliente";
 
 interface Edicion {
@@ -36,6 +37,7 @@ export function GestionClientes() {
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [accion, setAccion] = useState<Accion | null>(null);
   const [procesando, setProcesando] = useState(false);
+  const esAdministrador = useSession()?.role === "Administrador";
 
   // El aviso desaparece solo.
   useEffect(() => {
@@ -65,10 +67,14 @@ export function GestionClientes() {
     `${c.name} ${c.lastName} ${c.mail} ${c.phone}`.toLowerCase().includes(texto),
   );
 
-  function alRegistrar(cliente: Customer) {
+  function alRegistrar({ customer, mailSent, message }: CustomerRegistration) {
     setRegistrando(false);
-    setClientes((lista) => [cliente, ...(lista ?? [])]);
-    setAviso({ texto: `Cliente registrado con el correo ${cliente.mail}` });
+    setClientes((lista) => [customer, ...(lista ?? [])]);
+    setAviso(
+      mailSent
+        ? { texto: `Cliente registrado con el correo ${customer.mail}` }
+        : { texto: message, error: true },
+    );
   }
 
   async function confirmar() {
@@ -172,13 +178,15 @@ export function GestionClientes() {
                     <button type="button" onClick={() => setEdicion({ cliente: c, valores: c })}>
                       <Icon name="edit" size={17} /> Editar
                     </button>
-                    <button
-                      type="button"
-                      className={c.isEnabled ? "danger-text" : ""}
-                      onClick={() => setAccion({ tipo: "estado", cliente: c })}
-                    >
-                      {c.isEnabled ? "Deshabilitar" : "Habilitar"}
-                    </button>
+                    {!esAdministrador && (
+                      <button
+                        type="button"
+                        className={c.isEnabled ? "danger-text" : ""}
+                        onClick={() => setAccion({ tipo: "estado", cliente: c })}
+                      >
+                        {c.isEnabled ? "Deshabilitar" : "Habilitar"}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -202,9 +210,11 @@ export function GestionClientes() {
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
-          <button type="button" className="btn btn-primary" onClick={() => setRegistrando(true)}>
-            <Icon name="plus" /> Registrar cliente
-          </button>
+          {!esAdministrador && (
+            <button type="button" className="btn btn-primary" onClick={() => setRegistrando(true)}>
+              <Icon name="plus" /> Registrar cliente
+            </button>
+          )}
         </div>
 
         {contenido()}
@@ -235,6 +245,7 @@ export function GestionClientes() {
         <FormularioCliente
           valores={edicion.valores}
           error={edicion.error}
+          puedeEditarCorreo={esAdministrador}
           onCancelar={() => setEdicion(null)}
           onGuardar={(valores) => {
             setAccion({ tipo: "editar", cliente: edicion.cliente, valores });

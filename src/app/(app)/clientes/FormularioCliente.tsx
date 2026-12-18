@@ -9,11 +9,12 @@ import { esTelefonoValido, formatearTelefono, MENSAJE_TELEFONO } from "@/lib/val
 interface FormularioClienteProps {
   valores: UserContact;
   error?: string;
+  puedeEditarCorreo: boolean;
   onCancelar: () => void;
   onGuardar: (valores: UserContact) => void;
 }
 
-export function FormularioCliente({ valores, error, onCancelar, onGuardar }: FormularioClienteProps) {
+export function FormularioCliente({ valores, error, puedeEditarCorreo, onCancelar, onGuardar }: FormularioClienteProps) {
   const [errorLocal, setErrorLocal] = useState("");
   const mensajeError = errorLocal || error;
 
@@ -72,7 +73,7 @@ export function FormularioCliente({ valores, error, onCancelar, onGuardar }: For
           </label>
           <label>
             Correo electrónico
-            <input name="mail" type="email" defaultValue={valores.mail} required />
+            <input name="mail" type="email" defaultValue={valores.mail} readOnly={!puedeEditarCorreo} required />
           </label>
         </div>
 
@@ -80,6 +81,13 @@ export function FormularioCliente({ valores, error, onCancelar, onGuardar }: For
           <Icon name="lock" size={17} />
           La contraseña no puede editarse desde esta sección.
         </div>
+
+        {!puedeEditarCorreo && (
+          <div className="protected-field">
+            <Icon name="lock" size={17} />
+            Solo un administrador puede modificar el correo del cliente.
+          </div>
+        )}
 
         {mensajeError && <Alerta tipo="error">{mensajeError}</Alerta>}
 

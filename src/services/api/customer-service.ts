@@ -23,14 +23,22 @@ export const apiCustomerService: CustomerService = {
   list: listar,
 
   async register(input) {
-    await request<MensajeDto>("POST", "/api/auth/registro", { body: aContactoDto(input) });
+    const datos = await request<{ mensaje: string; correoEnviado?: boolean }>("POST", "/api/auth/registro", {
+      body: aContactoDto(input),
+    });
     // El registro público no devuelve el cliente creado: se arma con los datos enviados.
-    return { id: 0, ...input, role: "Cliente", isEnabled: true };
+    return {
+      customer: { id: 0, ...input, role: "Cliente", isEnabled: true },
+      mailSent: datos.correoEnviado ?? true,
+      message: datos.mensaje,
+    };
   },
 
   async registerByEmployee(input) {
-    const datos = await request<PersonaDto>("POST", RUTA, { body: aContactoDto(input) });
-    return aCliente(datos);
+    const datos = await request<PersonaDto & { mensaje: string; correoEnviado: boolean }>("POST", RUTA, {
+      body: aContactoDto(input),
+    });
+    return { customer: aCliente(datos), mailSent: datos.correoEnviado, message: datos.mensaje };
   },
 
   async update(id, input) {

@@ -60,6 +60,13 @@ export const MENU: Record<Role, Seccion[]> = {
       subtitulo: "Administra el equipo y sus accesos al sistema.",
     },
     {
+      ruta: "/clientes",
+      etiqueta: "Clientes",
+      icono: "users",
+      titulo: "Gestión de clientes",
+      subtitulo: "Consulta las cuentas y corrige el correo de los clientes.",
+    },
+    {
       ruta: "/reportes",
       etiqueta: "Reportes",
       icono: "chart",
